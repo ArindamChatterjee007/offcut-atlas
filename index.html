@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103e37">
+  <title>Offcut Atlas</title>
+  <link rel="icon" href="./web/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./web/atlas.css">
+  <script src="./web/desk.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workshop</a>
+  <header class="mast">
+    <div class="wrap">
+      <a class="brand" href="#overview"><img src="./web/mark.svg" width="38" height="38" alt="">Offcut Atlas</a>
+      <nav aria-label="Workshop">
+        <a href="#overview">Overview</a><a href="#planner">Planner</a><a href="#stock">Stock</a>
+        <a href="#jobs">Jobs</a><a href="#reports">Reports</a>
+      </nav>
+      <div class="tools">
+        <span id="workspace"></span>
+        <button type="button" class="icon" data-action="refresh" title="Refresh workshop" aria-label="Refresh workshop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <aside class="web-note" hidden><div class="wrap">
+    <span><b>Browser demo.</b> Use sample data. Reloading resets your changes.</span>
+    <a href="https://github.com/ArindamChatterjee007/offcut-atlas" target="_blank" rel="noopener noreferrer">Get the Python app ↗</a>
+  </div></aside>
+  <div role="alert" id="error" class="wrap" hidden></div>
+  <main class="wrap" id="main" tabindex="-1"><p>Opening the workshop…</p></main>
+  <footer class="wrap"><span>Offcut Atlas &nbsp; / &nbsp; Workshop ledger</span><span>INR &nbsp; · &nbsp; Millimetres &nbsp; · &nbsp; Dates in UTC</span></footer>
+  <dialog aria-labelledby="dialog-title" id="modal"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
