@@ -4,6 +4,8 @@
 
 [Try the live workshop](https://arindamchatterjee007.github.io/offcut-atlas/) · [Download the Python source](https://github.com/ArindamChatterjee007/offcut-atlas/archive/refs/heads/main.zip)
 
+An independent C-PGDBA Information Technology student project for **Symbiosis Centre for Distance Learning (SCDL), Pune**. The workshop and all example orders are fictional. Open **Project brief** in the app for shortcuts to the planner, profitability report and reconciliation.
+
 The hosted demo runs the same Python code through [Pyodide](https://pyodide.org/) in a browser worker. It downloads the runtime and SQLite from jsDelivr. Each tab has its own in-memory example: use fictional data and reload to reset. Use the local edition for offline work or persistence.
 
 ![Workshop overview showing a cutting map, active reservations and contribution by job](preview.png)
@@ -28,8 +30,8 @@ On Windows use `py -3 app.py --demo --open`. If the browser does not open, visit
 
 1. In a fresh demo, open **Jobs → J-002**. What looked like an INR 80 gain became a loss of INR 50. One INR 100 piece never came back, and five extra minutes cost INR 30.
 2. Open **Planner → Compare sheets** using the prefilled example. The offcut S-003 costs INR 172.78 to use; full sheet S-012 costs INR 172.99. The difference is only 21 paise. Switch between them to see how different the prices become if nothing returns.
-3. Select S-003 and **Reserve sheet** at INR 611.12. The receipt value is INR 360. The quote assumes two reusable pieces worth INR 187.22 together. Print the job card or release the sheet if no cut was made.
-4. Choose **Close job**, leave the time and sale unchanged, and tick only pieces physically returned. With both pieces the contribution is INR 183.34. With neither it is **minus INR 3.88**. Closing is final; use the demo to experiment.
+3. Select S-003. The target is INR 611.12, or INR 878.58 if nothing comes back. Changing the agreed total updates both contribution figures. **Reserve sheet** at INR 611.12. Print the job card or release the sheet if no cut was made.
+4. Choose **Close job**, leave the time and sale unchanged, and tick only pieces physically returned. The two material figures show how the original INR 360 is split. With both pieces, INR 187.22 returns to stock and contribution is INR 183.34. With neither, contribution is **minus INR 3.88**. Closing is final; use the demo to experiment.
 5. In **Reports**, follow the new piece IDs in **Offcut trail** and check **Cost reconciliation**. Every material should have a zero gap. All six reports support CSV and browser printing.
 
 ## Operating rules
@@ -62,5 +64,7 @@ The tests use temporary databases. They exercise geometry, price rounding, simul
 | [tests/](tests/) | Standard-library regression suite |
 
 The stock report is a snapshot, the cut queue lists outstanding commitments, job profitability and yield include closed jobs only, the trail includes historical returns, and reconciliation groups all acquisition cost by material. A zero gap checks the ledger arithmetic, not the physical condition of a piece.
+
+On small screens work orders become cards. Focus a wide table and use the arrow keys to scroll, or swipe horizontally. The layout animation and transitions respect the device's reduced-motion setting and are disabled for print.
 
 The public demo is a static GitHub Pages site served from the main branch root. Its [connection module](web/connection.js) starts the worker; the desktop server serves [local.js](web/local.js) at the same URL to talk only to the local database. No production or student data is needed for either edition.

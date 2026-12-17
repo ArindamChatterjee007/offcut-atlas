@@ -1,7 +1,7 @@
 import {api, browserDemo} from "./connection.js";
 
 const $ = selector => document.querySelector(selector);
-const main = $("#main"), modal = $("#modal");
+const main = $("#main"), modal = $("#modal"), brief = $("#brief");
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 const fractional = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cash = value => `${value < 0 ? "−" : ""}₹${(value % 100 ? fractional : rupees).format(Math.abs(value) / 100)}`;
@@ -16,9 +16,11 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({
 })[c]);
 const paths = {
   plus: "M12 5v14M5 12h14", arrow: "M4 12h16m-6-6 6 6-6 6",
+  overview: "M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z",
   stock: "m3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4",
-  plan: "M3 4h18v16H3zM3 13h11M14 4v16",
-  queue: "M5 6h14M5 12h9M5 18h5M17 15l3 3-3 3",
+  planner: "M3 4h18v16H3zM3 13h11M14 4v16",
+  jobs: "M5 6h14M5 12h9M5 18h5M17 15l3 3-3 3",
+  reports: "M4 3v18h17M9 16v-5M14 16V4M19 16V8",
   trend: "M3 18 10 11l4 4 7-9m-7 0h7v7",
   close: "M6 6l12 12M6 18 18 6", back: "M20 12H4m6 6-6-6 6-6",
   print: "M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z",
@@ -29,7 +31,7 @@ const pill = state => `<span class="pill ${state.toLowerCase()}">${state}</span>
 const jobLink = id => `<a class="code" href="#job/${id}">${jid(id)}</a>`;
 const blank = message => `<p class="empty">${message}</p>`;
 const actions = `<button data-action="receive">${icon("plus")} Receive sheet</button>
-  <a class="btn primary" href="#planner">${icon("plan")} Plan a job</a>`;
+  <a class="btn primary" href="#planner">${icon("planner")} Plan a job</a>`;
 const printButton = `<button data-action="print">${icon("print")} Print</button>`;
 const heading = (title, subtitle, buttons = "") => `<div class="heading"><div><h1>${title}</h1>
   <p>${subtitle}</p></div><div class="actions">${buttons}</div></div>`;
@@ -38,11 +40,17 @@ let desk, preview, notification;
 let bench = 0;
 let pending = false;
 
+for (const link of document.querySelectorAll("nav a")) {
+  link.insertAdjacentHTML("afterbegin", icon(link.hash.slice(1)));
+}
+
 if (browserDemo) {
   $(".web-note").hidden = false;
-  main.innerHTML = `<div class="card guide boot" role="status"><span class="eyebrow">Offcut Atlas</span>
+  $("#workspace").textContent = "Browser demo";
+  main.innerHTML = `<div class="card guide boot" role="status">
+    <img src="./web/mark.svg" width="48" height="48" alt="">
     <h2>Opening the sample workshop</h2>
-    <p>Loading Python and SQLite in this tab. The first visit may take a moment.</p></div>`;
+    <p>Loading Python and SQLite in this tab. Use sample data only. Reloading clears your changes.</p></div>`;
 }
 
 function message(text) {
@@ -61,23 +69,32 @@ function showError(error) {
 }
 
 async function refresh() {
-  desk = await api("desk");
-  $("#workspace").textContent = desk.demo ? "Demo data" : "Local data";
-  render();
+  const button = $('[data-action="refresh"]');
+  button.disabled = true;
+  try {
+    desk = await api("desk");
+    if (!browserDemo) $("#workspace").textContent = desk.demo ? "Demo data" : "Local data";
+    render();
+  } finally {
+    button.disabled = false;
+  }
 }
 
-function table(headers, rows, empty) {
+function table(label, headers, rows, empty, style = "") {
   if (!rows.length) return blank(empty);
-  return `<div class="scroll"><table><thead><tr>${headers.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(row => `<tr>${row.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const align = headers.map(h => h.endsWith("(INR)") || h.endsWith("(mm²)") ||
+    ["Quoted","Contribution","Book cost","Margin","Yield"].includes(h) ? ' class="amount"' : "");
+  return `<div class="scroll ${style}" tabindex="0" role="region" aria-label="${esc(label)}">
+    <table><thead><tr>${headers.map((h,i) => `<th scope="col"${align[i]}>${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(row => `<tr>${row.map((c,i) => `<td${align[i]} data-label="${esc(headers[i])}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
 function jobTable(jobs) {
-  return table(["Job", "Work order", "Sheet", "Parts", "Status", "Quoted", "Contribution"],
+  return table("Work orders", ["Job", "Work order", "Sheet", "Parts", "Status", "Quoted", "Contribution"],
     jobs.map(j => [jobLink(j.id), `<a href="#job/${j.id}">${esc(j.label)}</a>`, sid(j.sheet_id),
       `${j.qty} × ${dimensions(j.part_w, j.part_h)} mm`, pill(j.state), cash(j.quote),
       j.state === "Closed" ? `<strong class="${j.profit < 0 ? "negative" : ""}">${cash(j.profit)}</strong>` : "—"]),
-    "No jobs here yet. Reserve a sheet in the planner to start one.");
+    "No jobs here yet. Reserve a sheet in the planner to start one.", "job-list");
 }
 
 function drawing(j) {
@@ -90,7 +107,8 @@ function drawing(j) {
     const dx = a * scale, dy = b * scale;
     const label = dx >= 26 && dy >= 22;
     const sub = dx >= 100 && dy >= 56;
-    bits.push(`<g transform="translate(${x * scale},${y * scale})">
+    bits.push(`<g class="tile ${type}-tile" transform="translate(${x * scale},${y * scale})">
+      <title>${type === "part" ? "Part" : "Offcut"} ${title} · ${dimensions(a,b)} mm</title>
       <rect class="${type}" width="${dx}" height="${dy}" stroke="#133d37" stroke-width="1.4"/>
       ${label ? `<text x="${dx/2}" y="${dy/2 + (sub ? -3 : 4)}">${title}</text>` : ""}
       ${sub ? `<text class="measure" x="${dx/2}" y="${dy/2+15}">${dimensions(a,b)}</text>` : ""}</g>`);
@@ -106,7 +124,7 @@ function drawing(j) {
     <defs><pattern id="waste" width="6" height="6" patternUnits="userSpaceOnUse">
       <rect width="6" height="6" fill="#6b4936"/><path d="M0 6L6 0" stroke="#fdab72" stroke-width="2"/></pattern></defs>
     <g transform="translate(${(700-W)/2+12},${(365-H)/2+9})">
-      <path class="rule" d="M0 -8v-11m0 5h${W}m0 6v-11M-8 0h-11m5 0v${H}m6 0h-11"/>
+      <path class="rule" pathLength="1" d="M0 -8v-11m0 5h${W}m0 6v-11M-8 0h-11m5 0v${H}m6 0h-11"/>
       <text class="dim" x="${W/2}" y="-22">${width} mm</text>
       <text class="dim" transform="translate(-22,${H/2}) rotate(-90)">${height} mm</text>
       <rect width="${W}" height="${H}" fill="url(#waste)"/>${bits.join("")}
@@ -120,8 +138,9 @@ function benchCard(queue) {
     <a class="btn" href="${desk.sheets.length ? "#planner" : "#stock"}">Get started ${icon("arrow")}</a></div>`;
   bench %= queue.length;
   const j = queue[bench];
+  const position = `${bench+1} / ${queue.length}`;
   return `<div class="board"><div class="between"><span class="eyebrow">On the bench &nbsp; / &nbsp; ${jid(j.id)}</span>
-    ${queue.length > 1 ? `<button class="cycle" data-action="cycle" aria-label="Show next reservation">${bench+1} / ${queue.length} ${icon("arrow")}</button>` : ""}</div>
+    ${queue.length > 1 ? `<button class="cycle" data-action="cycle" aria-label="Show next reservation · ${position}">${position} ${icon("arrow")}</button>` : ""}</div>
     <h2><a href="#job/${j.id}">${esc(j.label)}</a></h2>
     <p>${esc(j.sheet.material)} &nbsp; · &nbsp; ${sid(j.sheet_id)} &nbsp; · &nbsp; Rack ${esc(j.sheet.rack)}</p>
     ${drawing(j)}</div>`;
@@ -148,14 +167,14 @@ function overview() {
   const queue = desk.jobs.filter(j => j.state === "Reserved").reverse();
   const stats = [
     ["stock", "Free sheets", free.length, `${count(scraps.length,"offcut")} · ${count(free.length-scraps.length,"full sheet")}`],
-    ["queue", "Reserved work", cash(sum(queue, "quote")), `${count(queue.length,"job")} on hold`],
-    ["plan", "Offcut value", cash(sum(scraps, "basis")), "Free pieces at book cost"],
+    ["jobs", "Reserved work", cash(sum(queue, "quote")), `${count(queue.length,"job")} · ${sum(queue,"minutes")} min`],
+    ["planner", "Offcut value", cash(sum(scraps, "basis")), "Free pieces at book cost"],
     ["trend", "Net sales", cash(sum(closed, "sale")), count(closed.length,"closed job")]
   ];
-  main.innerHTML = heading("Workshop overview", "Stock, cutting plans and earnings across all jobs.", actions) +
+  main.innerHTML = heading("Workshop overview", "Track each sheet from the first quote to the last offcut.", actions) +
     `<div class="stats">${stats.map(([symbol, label, value, note]) =>
-      `<section class="card stat"><div class="between">${label}${icon(symbol)}</div><strong>${value}</strong><p>${note}</p></section>`).join("")}</div>
-     <div class="feature"><div id="bench">${benchCard(queue)}</div>${earnings(closed)}</div>
+      `<section class="card stat"><div class="between">${label}<span class="badge">${icon(symbol)}</span></div><strong>${value}</strong><p>${note}</p></section>`).join("")}</div>
+     <div class="feature"><div id="bench" aria-live="polite">${benchCard(queue)}</div>${earnings(closed)}</div>
      <section class="card"><div class="section-head"><h2>Recent jobs</h2><a href="#jobs">All jobs ${icon("arrow")}</a></div>
        ${jobTable(desk.jobs.slice(0,5))}</section>`;
 }
@@ -173,7 +192,7 @@ function listView(stock) {
     const term = $("#search").value.trim().toLowerCase(), scope = $("#filter").value;
     const matches = (row, label) => (scope === "All" || row.state === scope ||
       (scope === "On rack" && row.state !== "Used")) && label.toLowerCase().includes(term);
-    $("#results").innerHTML = stock ? table(
+    $("#results").innerHTML = stock ? table("Sheet inventory",
       ["Sheet","Material","Rack","Size (mm)","Origin","State","Book cost","Job"],
       desk.sheets.filter(s => matches(s, `${sid(s.id)} ${s.material} ${s.rack}`)).map(s => [
         `<b class="code">${sid(s.id)}</b>`, esc(s.material), esc(s.rack), dimensions(s.width,s.height),
@@ -215,11 +234,13 @@ function planner() {
     <div id="comparison" aria-live="polite"></div></div>`;
   const reset = () => {
     preview = null;
-    $("#comparison").innerHTML = `<div class="card guide"><span class="eyebrow">Quote preview</span>
-      <h2>Price the cut, not just the sheet.</h2><p>Each layout includes room for the cut. Pieces at least ${desk.min_edge} mm on both edges can go back to the rack.</p>
-      <p>Compare the target price with the price required if nothing comes back. Previewing a job does not hold a sheet.</p></div>`;
+    $("#comparison").innerHTML = `<div class="card guide"><span class="eyebrow">Example layout</span>
+      <h2>What if the offcut never comes back?</h2>
+      <div class="sample-board" aria-hidden="true"><span>01</span><span>02</span><span>03</span><b>A</b><b>B</b></div>
+      <p>Compare sheets to see a scaled plan for each one that fits. Only pieces at least ${desk.min_edge} mm on both edges qualify for reuse.</p>
+      <p>Check the target price against the price with no returns. Your stock stays free until you reserve a sheet.</p></div>`;
   };
-  $("#spec").oninput = reset;
+  $("#spec").oninput = () => { if (preview) reset(); };
   reset();
 }
 
@@ -241,22 +262,32 @@ function compare(index) {
       `<option value="${i}" ${i === index ? "selected" : ""}>${sid(q.sheet.id)} · ${q.sheet.parent_job ? "Offcut" : "Full"} · ${dimensions(q.sheet.width,q.sheet.height)} · ${cash(q.charge)}</option>`).join("")}</select></label>
     <div class="board">${drawing(cut)}</div>
     <p class="sub">Rack ${esc(s.rack)} · ${p.split} first trim · ${p.turned ? "turned 90°" : "as drawn"} · ${count(p.pieces.length,"possible return")}</p>
-    ${costLine(`Material · ${cash(s.basis)} less ${cash(p.recovery)} returned`, p.charge)}
+    ${costLine(`Material · ${cash(s.basis)} less ${cash(p.recovery)} in returns`, p.charge)}
     ${costLine("Labour + other costs", p.plan_cost-p.charge)}
-    <div class="floor"><span>Target price · ${spec.margin}% margin</span><strong>${cash(p.floor)}</strong></div>
-    <p class="sub">If no offcut is usable, charge ${cash(p.no_return_floor)} for the same margin. The amount at risk is ${cash(p.recovery)} in stock.</p>
+    <div class="prices">
+      <div class="floor"><span>Target · ${spec.margin}% margin</span><strong>${cash(p.floor)}</strong></div>
+      <div class="floor downside"><span>No returns · ${spec.margin}% margin</span><strong>${cash(p.no_return_floor)}</strong></div>
+    </div>
+    <p class="sub">${p.recovery ? `${cash(p.recovery)} of stock value depends on keeping the proposed pieces.` : "No stock value is assumed to return."}</p>
     <form data-form="reserve"><div class="pair confirm">${field("Agreed total (₹)", "quote", decimal(p.floor), 0.01)}
-    <button class="primary">Reserve sheet</button></div><p id="price-check" aria-live="polite"></p></form>
+    <button class="primary">Reserve sheet</button></div><div id="price-check" aria-live="polite"></div></form>
   </section>`;
-  $("#choice").onchange = event => compare(+event.target.value);
+  $("#choice").onchange = event => {
+    compare(+event.target.value);
+    $("#choice").focus({preventScroll:true});
+  };
   const price = $('[name="quote"]');
   function showContribution() {
-    const agreed = Math.round(price.valueAsNumber * 100);
     const result = $("#price-check");
-    result.className = agreed < p.floor ? "negative" : "positive";
-    result.textContent = price.validity.valid
-      ? `${cash(agreed - p.plan_cost)} planned contribution${agreed < p.floor ? " · Below target" : ""}`
-      : "Enter a valid agreed price to see the contribution.";
+    if (!price.validity.valid) {
+      result.textContent = "Enter a valid agreed price to see the contribution.";
+      return;
+    }
+    const agreed = Math.round(price.valueAsNumber * 100);
+    const planned = agreed - p.plan_cost, downside = planned - p.recovery;
+    result.innerHTML = `<span class="${agreed < p.floor ? "negative" : "positive"}">
+      ${cash(planned)} planned contribution${agreed < p.floor ? " · Below target" : ""}</span>
+      ${p.recovery ? `<span class="${downside < 0 ? "negative" : ""}">${cash(downside)} if none return</span>` : ""}`;
   }
   price.oninput = showContribution;
   showContribution();
@@ -283,7 +314,7 @@ function jobDetail(j) {
       blank("No reusable rectangle meets the minimum size.")}</section></div>
     <section class="card pad costs"><h2>${closed ? "Plan and result" : "Job estimate"}</h2>
     <p class="sub">${j.minutes} min planned at ${cash(j.rate)}/hour${closed ? ` · ${j.actual_min} min worked` : ""}</p>
-    ${table(["Amount", "Plan", ...(closed ? ["Actual"] : [])],
+    ${table("Cost breakdown", ["Amount", "Plan", ...(closed ? ["Actual"] : [])],
       [["Net sale",j.quote,j.sale],["Material",j.charge,j.actual_charge],["Labour",j.plan_labour,j.actual_labour],
        ["Other",j.extras,j.actual_extra],["Cost",j.plan_cost,j.cost],["Contribution",j.plan_profit,j.profit]]
         .map(([name,plan,actual]) => [name,cash(plan), ...(closed ? [cash(actual)] : [])]))}
@@ -303,8 +334,10 @@ function reportView(key) {
     `<div class="report-menu">${Object.entries(desk.reports).map(([slug, r], i) =>
       `<a href="#reports/${slug}" ${r === report ? 'aria-current="page"' : ""}><small>0${i+1}</small>${r.title}</a>`).join("")}</div>
     <section class="card report"><div class="pad"><div class="eyebrow">${report.kind} · ${count(report.rows.length,"row")}</div>
-      <h2>${report.title}</h2><p>${report.note}</p></div>${table(report.columns,
+      <h2>${report.title}</h2><p>${report.note}</p></div>${table(report.title, report.columns,
         report.rows.map(row => row.map((v,i) => {
+          if (report.columns[i] === "State") return pill(v);
+          if (report.columns[i] === "Gap (INR)") return `<strong class="${v ? "negative" : "positive"}">${cash(v)}</strong>`;
           if (report.columns[i].endsWith("(INR)")) return `<span class="${v<0 ? "negative" : ""}">${cash(v)}</span>`;
           if (typeof v === "number") return rupees.format(v);
           return /^J-\d+$/.test(v) && ["Job","Parent","Next job"].includes(report.columns[i]) ? jobLink(+v.slice(2)) : esc(v);
@@ -330,6 +363,7 @@ function showModal(type) {
       ${job.pieces.map(p => `<label class="check option"><input type="checkbox" name="keep" value="${p.code}">
         ${p.code} · ${dimensions(p.width,p.height)} mm <b>${cash(p.basis)}</b></label>`).join("") ||
           "<p>No pieces qualify for return.</p>"}
+      <div class="return-check" role="status"></div>
       <p class="sub">Tick only intact pieces. Unticked value goes to job cost. Closing consumes the sheet and cannot be undone.</p>`;
   } else {
     title = `Release ${sid(job.sheet_id)}?`; submit = "Cancel reservation";
@@ -340,6 +374,16 @@ function showModal(type) {
     <div id="modal-error" role="alert" hidden></div><form data-form="${type}">${body}
     <div class="actions"><button type="button" data-action="dismiss">Back</button>
     <button class="primary">${submit}</button></div></form>`;
+  if (type === "finish") {
+    const form = modal.querySelector("form");
+    const showReturnValue = () => {
+      const kept = new FormData(form).getAll("keep");
+      const value = sum(job.pieces.filter(p => kept.includes(p.code)), "basis");
+      $(".return-check").innerHTML = costLine("Back to stock", value) + costLine("Material charged", job.sheet.basis - value);
+    };
+    form.addEventListener("change", showReturnValue);
+    showReturnValue();
+  }
   modal.showModal();
 }
 
@@ -369,15 +413,18 @@ document.addEventListener("click", event => {
     main.focus();
     return;
   }
+  if (event.target.closest("#brief a")) brief.close();
   const button = event.target.closest("[data-action]");
   if (!button || pending) return;
   const action = button.dataset.action;
   if (action === "refresh") refresh().catch(showError);
-  else if (action === "dismiss") modal.close();
+  else if (action === "brief") brief.showModal();
+  else if (action === "dismiss") button.closest("dialog").close();
   else if (action === "print") window.print();
   else if (action === "cycle") {
     bench++;
     $("#bench").innerHTML = benchCard(desk.jobs.filter(j => j.state === "Reserved").reverse());
+    $('[data-action="cycle"]').focus({preventScroll:true});
   } else showModal(action);
 });
 
@@ -429,5 +476,8 @@ document.addEventListener("submit", async event => {
   }
 });
 
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => {
+  if (brief.open) brief.close();
+  render();
+});
 refresh().catch(showError);
