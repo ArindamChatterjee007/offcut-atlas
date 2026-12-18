@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/web/desk.js": ("web/desk.js", "text/javascript"),
+    "/web/sheet.js": ("web/sheet.js", "text/javascript"),
     "/web/atlas.css": ("web/atlas.css", "text/css"),
     "/web/mark.svg": ("web/mark.svg", "image/svg+xml"),
     # The desktop replaces the static site's worker transport with same-origin HTTP.

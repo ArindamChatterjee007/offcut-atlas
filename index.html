@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#103e37">
+  <meta name="theme-color" content="#092f30">
   <meta name="description" content="Plan rectangular cuts and trace the cost of reusable stock. An independent C-PGDBA IT student project for Symbiosis Centre for Distance Learning, Pune.">
   <title>Offcut Atlas</title>
   <link rel="icon" href="./web/mark.svg" type="image/svg+xml">
@@ -14,7 +14,10 @@
   <a class="skip" href="#main">Skip to workshop</a>
   <div class="academic">
     <div class="wrap">
-      <span class="credit"><span>Student project for </span><strong>Symbiosis Centre for Distance Learning</strong></span>
+      <span class="credit">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg>
+        <span><span>Student project for </span><strong>Symbiosis Centre for Distance Learning</strong></span>
+      </span>
       <span class="programme">C-PGDBA &nbsp; / &nbsp; Information Technology</span>
       <button type="button" data-action="brief" aria-haspopup="dialog" aria-controls="brief">
         Project brief
@@ -34,6 +37,9 @@
       </nav>
       <div class="tools">
         <div class="mode"><span id="workspace"></span><small class="web-note" hidden>Reload to reset</small></div>
+        <button type="button" class="icon motion" data-action="motion" aria-label="Animations" aria-pressed="true" title="Turn off animations">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>
+        </button>
         <button type="button" class="icon" data-action="refresh" title="Refresh workshop" aria-label="Refresh workshop">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
         </button>
@@ -53,6 +59,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
       </button>
     </div>
+    <div class="brief-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <h2 id="brief-title">Cut planning and job profitability</h2>
     <p>An independent student project for <strong>Symbiosis Centre for Distance Learning, Pune</strong>.</p>
     <p>A quote can look profitable until a reusable piece goes in the scrap bin. Offcut Atlas follows a sheet from the rack to the job and back again.</p>
@@ -61,6 +68,7 @@
       <a href="#reports/variance"><b>02</b><span>Inspect job profitability<small>Compare the estimate with the finished job.</small></span></a>
       <a href="#reports/balance"><b>03</b><span>Reconcile the stock<small>Trace the original cost across stock and closed jobs.</small></span></a>
     </div>
+    <p class="sub">Switch between 3D and Plan on a sheet. Select a colour in the key to isolate parts, offcuts or loss.</p>
     <p class="sub">Use fictional data in the browser demo. Reloading clears changes. For persistent records, use the <a href="https://github.com/ArindamChatterjee007/offcut-atlas" target="_blank" rel="noopener noreferrer">local Python app ↗</a>.</p>
   </dialog>
   <dialog aria-labelledby="dialog-title" id="modal"></dialog>

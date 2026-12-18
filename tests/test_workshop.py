@@ -187,6 +187,9 @@ class ServerTests(unittest.TestCase):
                 with urlopen(server.url + "/api/desk", timeout=5) as response:
                     state = json.load(response)
                 self.assertEqual(len(state["reports"]), 6)
+                with urlopen(server.url + "/web/sheet.js", timeout=5) as response:
+                    self.assertEqual(response.headers.get_content_type(), "text/javascript")
+                    self.assertEqual(response.read(), (Path(__file__).resolve().parents[1] / "web/sheet.js").read_bytes())
                 for name, table in state["reports"].items():
                     with urlopen(f"{server.url}/reports/{name}.csv", timeout=5) as response:
                         lines = response.read().decode("utf-8-sig").splitlines()
