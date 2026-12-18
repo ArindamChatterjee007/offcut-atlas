@@ -2,19 +2,21 @@
 
 **A local quoting and job-costing desk for small sign workshops.** Price a batch of rectangular signs, see which sheet fits, put it on hold, then record which pieces actually came back. Follow a remnant into its next job without treating its value as revenue.
 
-[Try the live workshop](https://arindamchatterjee007.github.io/offcut-atlas/) · [Download the Python source](https://github.com/ArindamChatterjee007/offcut-atlas/archive/refs/heads/main.zip)
+[Try the live workshop](https://arindamchatterjee007.github.io/offcut-atlas/) · [Licence and permissions](LICENSE)
+
+**All rights reserved by [@ArindamChatterjee007](https://github.com/ArindamChatterjee007).** You can try the demo and share links. The source is public for review, not open source. The [licence](LICENSE) allows SCDL assessment; other reuse requires written permission unless permitted by law or GitHub's terms. Do not submit this project as your own.
 
 An independent C-PGDBA Information Technology student project for **Symbiosis Centre for Distance Learning (SCDL), Pune**. The workshop and all example orders are fictional. Open **Project brief** in the app for shortcuts to the planner, profitability report and reconciliation.
 
-The hosted demo runs the same Python code through [Pyodide](https://pyodide.org/) in a browser worker. It downloads the runtime and SQLite from jsDelivr. Each tab has its own in-memory example: use fictional data and reload to reset. Use the local edition for offline work or persistence.
+The hosted demo runs the same Python code through [Pyodide](https://pyodide.org/) in a browser worker. It downloads the runtime and SQLite from jsDelivr. Each tab has its own in-memory example: use fictional data and reload to reset.
 
 ![Workshop overview showing the 3D cutting map, active reservations and actual contribution by job](preview.png)
 
-## Run it
+## Run locally for authorised evaluation
 
 Use a current Python 3 installation with SQLite (Python 3.12 recommended) and a modern browser. The application uses only the Python standard library. No accounts, package install, build step or external services.
 
-From the extracted project folder:
+From the extracted [source archive](https://github.com/ArindamChatterjee007/offcut-atlas/archive/refs/heads/main.zip):
 
 ```sh
 python3 app.py --demo --open
